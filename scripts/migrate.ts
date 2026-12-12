@@ -9,10 +9,22 @@ import { RULE_DEFAULTS, RULE_KEYS } from "../src/lib/config/business-rules.defau
  * Never edits applied migrations; drizzle tracks them in __drizzle_migrations.
  */
 export async function migrateAndSeedConfig(url: string): Promise<void> {
-  const client = postgres(url, { max: 1, prepare: false, onnotice: () => undefined });
+  const parsed = new URL(url);
+  for (const key of ["pgbouncer", "connection_limit", "pool_timeout", "schema"]) {
+    parsed.searchParams.delete(key);
+  }
+  const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase();
+  const isLocal = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(parsed.hostname.toLowerCase());
+  const ssl = sslMode === "disable" ? false : sslMode ? undefined : isLocal ? false : ("require" as const);
+  const client = postgres(parsed.toString(), {
+    max: 1,
+    prepare: false,
+    ...(ssl !== undefined ? { ssl } : {}),
+    onnotice: () => undefined,
+  });
   try {
     const db = drizzle(client);
-    await migrate(db, { migrationsFolder: "./src/lib/db/migrations" });
+    await migrate(db, { migrationsFolder: "./src/backend/database/migrations" });
     const existing = await db.selectDistinct({ key: businessRulesConfig.key }).from(businessRulesConfig);
     const have = new Set(existing.map((r) => r.key));
     const missing = RULE_KEYS.filter((k) => !have.has(k));

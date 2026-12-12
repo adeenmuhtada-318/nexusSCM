@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calendarDaysBetween, localDate } from "@/lib/utils/dates";
 import { formatMoney, mulCents, parseMoney } from "@/lib/utils/money";
 import { buildBusinessRules, RULE_DEFAULTS } from "@/lib/config/business-rules.defaults";
+import { buildPostgresConfig } from "@/backend/database";
 
 describe("money", () => {
   it("parses and formats exactly", () => {
@@ -50,5 +51,18 @@ describe("business rules config", () => {
     const { "returns.window_days": _omit, ...partial } = RULE_DEFAULTS;
     expect(() => buildBusinessRules(partial)).toThrow(/returns\.window_days: missing/);
     expect(() => buildBusinessRules({ ...RULE_DEFAULTS, "logistics.w_cost": 2 })).toThrow(/logistics\.w_cost/);
+  });
+});
+
+describe("buildPostgresConfig", () => {
+  it("strips Prisma-only query params and enables SSL for remote hosts", () => {
+    const cfg = buildPostgresConfig("postgresql://user:pass@aws-0-eu-north-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=5");
+    expect(cfg.url).toBe("postgresql://user:pass@aws-0-eu-north-1.pooler.supabase.com:6543/postgres");
+    expect(cfg.ssl).toBe("require");
+  });
+  it("disables SSL for localhost and respects explicit sslmode", () => {
+    expect(buildPostgresConfig("postgres://postgres:postgres@localhost:54329/nexus").ssl).toBe(false);
+    expect(buildPostgresConfig("postgresql://user:pass@db.example.com:5432/app?sslmode=disable").ssl).toBe(false);
+    expect(buildPostgresConfig("postgresql://user:pass@db.example.com:5432/app?sslmode=verify-full").ssl).toBeUndefined();
   });
 });

@@ -6,6 +6,9 @@ let mockedSession: Session | null = null;
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () => mockedSession,
 }));
+vi.mock("@/backend/auth/session", () => ({
+  getSession: async () => mockedSession,
+}));
 
 import { getDb } from "@/lib/db";
 import { runTransaction } from "@/lib/db/tx";

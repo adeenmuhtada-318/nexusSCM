@@ -1,5 +1,2 @@
 "use client";
-
-import { RouteErrorBoundary } from "@/components/ui/route-error";
-
-export default RouteErrorBoundary;
+export { default } from "@/frontend/pages/dashboard/exceptions/error";
